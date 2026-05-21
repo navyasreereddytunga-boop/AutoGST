@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GST Auto-Filer — Freelancer Edition</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f4f0;
+    --bg3: #eeede8;
+    --text: #1a1a18;
+    --text2: #6b6b65;
+    --text3: #9c9a92;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.2);
+    --success-bg: #eaf3de;
+    --success-text: #3b6d11;
+    --info-bg: #e6f1fb;
+    --info-text: #185fa5;
+    --warn-bg: #faeeda;
+    --warn-text: #854f0b;
+    --danger-bg: #fcebeb;
+    --danger-text: #a32d2d;
+    --radius: 8px;
+    --radius-lg: 12px;
+    --accent: #185fa5;
+    --font: system-ui, -apple-system, sans-serif;
+    --mono: 'Menlo', 'Consolas', monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg2: #252522;
+      --bg3: #2e2e2a;
+      --text: #e8e6de;
+      --text2: #9c9a92;
+      --text3: #6b6b65;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.18);
+      --success-bg: #17340a;
+      --success-text: #86c45a;
+      --info-bg: #0a1f38;
+      --info-text: #5fa8e8;
+      --warn-bg: #2e1e04;
+      --warn-text: #e0a040;
+      --danger-bg: #2e0808;
+      --danger-text: #e07070;
+      --accent: #4a8fd4;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg3); color: var(--text); font-size: 14px; line-height: 1.6; min-height: 100vh; }
+
+  .app-shell { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+
+  /* Header */
+  .header { display: flex; align-items: center; gap: 14px; padding: 1.25rem 1.5rem; background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 1.25rem; }
+  .logo { width: 40px; height: 40px; background: var(--accent); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .logo i { color: #fff; font-size: 20px; }
+  .header-text h1 { font-size: 18px; font-weight: 600; }
+  .header-text p { font-size: 12px; color: var(--text2); }
+  .header-badges { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .badge { font-size: 11px; padding: 3px 10px; border-radius: 99px; font-weight: 500; }
+  .badge.secure { background: var(--success-bg); color: var(--success-text); }
+  .badge.version { background: var(--bg3); color: var(--text2); border: 0.5px solid var(--border); }
+
+  /* Stepper */
+  .stepper { display: flex; align-items: center; padding: 1rem 1.5rem; background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 1.25rem; }
+  .step { display: flex; align-items: center; gap: 8px; flex: 1; }
+  .step:last-child { flex: 0; }
+  .step-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; flex-shrink: 0; transition: all .2s; }
+  .step-dot.done { background: var(--success-bg); color: var(--success-text); }
+  .step-dot.active { background: var(--accent); color: #fff; }
+  .step-dot.pending { background: var(--bg2); color: var(--text3); border: 0.5px solid var(--border); }
+  .step-label { font-size: 12px; color: var(--text2); white-space: nowrap; }
+  .step-label.active { color: var(--text); font-weight: 500; }
+  .step-line { flex: 1; height: 0.5px; background: var(--border); margin: 0 8px; min-width: 16px; }
+  .step-line.done { background: var(--success-text); }
+
+  /* Panel */
+  .panel { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1rem; }
+  .panel-title { font-size: 15px; font-weight: 600; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 8px; }
+  .panel-title i { font-size: 18px; color: var(--text2); }
+
+  /* Upload */
+  .upload-zone { border: 1.5px dashed var(--border2); border-radius: var(--radius-lg); padding: 3rem 2rem; text-align: center; cursor: pointer; transition: all .2s; background: var(--bg2); }
+  .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: var(--info-bg); }
+  .upload-zone i.big { font-size: 40px; color: var(--text3); display: block; margin-bottom: 1rem; }
+  .upload-zone h3 { font-size: 16px; font-weight: 500; margin-bottom: .4rem; }
+  .upload-zone p { font-size: 13px; color: var(--text2); margin-bottom: 1rem; line-height: 1.7; }
+  .upload-btn-label { display: inline-block; padding: 9px 22px; background: var(--accent); color: #fff; border-radius: var(--radius); font-size: 13px; font-weight: 500; cursor: pointer; }
+  #file-input { display: none; }
+
+  /* File list */
+  .file-list { margin-top: 1.25rem; display: flex; flex-direction: column; gap: 8px; }
+  .file-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--bg2); border-radius: var(--radius); border: 0.5px solid var(--border); }
+  .file-item i.pdf-icon { color: var(--danger-text); font-size: 20px; flex-shrink: 0; }
+  .file-name { font-size: 13px; font-weight: 500; flex: 1; }
+  .file-size { font-size: 12px; color: var(--text2); }
+  .file-status { font-size: 11px; padding: 2px 9px; border-radius: 99px; font-weight: 500; }
+  .file-status.processing { background: var(--warn-bg); color: var(--warn-text); }
+  .file-status.done { background: var(--success-bg); color: var(--success-text); }
+
+  /* Progress */
+  .progress-wrap { margin-top: .75rem; }
+  .progress-bar { height: 4px; background: var(--bg3); border-radius: 99px; overflow: hidden; margin-bottom: .4rem; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width .35s ease; }
+  .progress-label { font-size: 12px; color: var(--text2); }
+
+  /* Alerts */
+  .alert { display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px; border-radius: var(--radius); font-size: 13px; margin-bottom: 1rem; }
+  .alert i { font-size: 17px; flex-shrink: 0; margin-top: 1px; }
+  .alert.info { background: var(--info-bg); color: var(--info-text); }
+  .alert.warn { background: var(--warn-bg); color: var(--warn-text); }
+  .alert.success { background: var(--success-bg); color: var(--success-text); }
+
+  /* Summary cards */
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 1.25rem; }
+  .summary-card { background: var(--bg2); border-radius: var(--radius); padding: 14px 16px; }
+  .summary-card .label { font-size: 11px; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .summary-card .value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .summary-card .sub { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; margin-bottom: 1rem; }
+  .tab { padding: 6px 16px; border-radius: var(--radius); font-size: 13px; font-weight: 500; cursor: pointer; border: 0.5px solid var(--border); background: var(--bg2); color: var(--text2); transition: all .15s; }
+  .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th { text-align: left; padding: 9px 10px; color: var(--text2); font-weight: 500; font-size: 11px; border-bottom: 0.5px solid var(--border); background: var(--bg2); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+  .data-table td { padding: 10px 10px; border-bottom: 0.5px solid var(--border); color: var(--text); vertical-align: middle; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--bg2); }
+  .gstin-tag { font-size: 11px; font-family: var(--mono); background: var(--info-bg); color: var(--info-text); padding: 2px 7px; border-radius: 4px; white-space: nowrap; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .amount { font-family: var(--mono); font-size: 13px; }
+  .tax-badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 500; }
+  .tax-badge.r5  { background: #eaf3de; color: #3b6d11; }
+  .tax-badge.r12 { background: #e6f1fb; color: #185fa5; }
+  .tax-badge.r18 { background: #faeeda; color: #854f0b; }
+  .tax-badge.r28 { background: #fcebeb; color: #a32d2d; }
+  .tax-badge.r0  { background: var(--bg3); color: var(--text2); }
+  .editable { cursor: pointer; }
+  .editable:hover { text-decoration: underline; text-decoration-style: dashed; text-underline-offset: 3px; color: var(--accent); }
+  input.cell-edit { border: 0.5px solid var(--accent); border-radius: 4px; padding: 3px 7px; font-size: 13px; background: var(--bg); color: var(--text); width: 100px; font-family: var(--mono); }
+
+  /* Form */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 1.25rem; }
+  .form-field { display: flex; flex-direction: column; gap: 5px; }
+  .form-field label { font-size: 12px; color: var(--text2); font-weight: 500; }
+  .form-field input, .form-field select { font-size: 13px; border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 8px 11px; background: var(--bg); color: var(--text); font-family: var(--font); }
+  .form-field input:focus, .form-field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2.5px rgba(24,95,165,0.15); }
+  .form-field.full { grid-column: 1 / -1; }
+  .form-field input[readonly] { background: var(--bg2); cursor: default; }
+
+  /* Log terminal */
+  .terminal { background: #141820; border-radius: var(--radius-lg); padding: 1.25rem; font-family: var(--mono); font-size: 12px; line-height: 1.9; max-height: 260px; overflow-y: auto; margin-top: 1rem; }
+  .log-line { display: flex; gap: 12px; }
+  .log-time { color: #4a5568; flex-shrink: 0; min-width: 38px; }
+  .log-msg.info    { color: #93c5fd; }
+  .log-msg.success { color: #86efac; }
+  .log-msg.warn    { color: #fcd34d; }
+  .log-msg.error   { color: #fca5a5; }
+  .cursor { display: inline-block; width: 7px; height: 13px; background: #93c5fd; vertical-align: middle; animation: blink .9s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* Action bar */
+  .action-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: .25rem 0; }
+  .btn { display: inline-flex; align-items: center; gap: 7px; padding: 9px 20px; border-radius: var(--radius); font-size: 13px; font-weight: 500; cursor: pointer; border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); transition: all .15s; font-family: var(--font); }
+  .btn:hover { background: var(--bg2); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
+  .btn.primary:hover { opacity: .88; }
+  .btn.success-btn { background: var(--success-bg); color: var(--success-text); border-color: transparent; }
+  .btn i { font-size: 17px; }
+  .action-hint { font-size: 12px; color: var(--text3); }
+
+  /* Success */
+  .success-hero { text-align: center; padding: 2.5rem 1rem; }
+  .success-icon { width: 68px; height: 68px; border-radius: 50%; background: var(--success-bg); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; }
+  .success-icon i { font-size: 32px; color: var(--success-text); }
+  .success-hero h2 { font-size: 22px; font-weight: 600; margin-bottom: .5rem; }
+  .success-hero p { font-size: 14px; color: var(--text2); max-width: 420px; margin: 0 auto 1.5rem; }
+  .ack-box { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 16px 20px; margin: 0 auto 1.5rem; max-width: 420px; font-size: 13px; text-align: left; }
+  .ack-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 0.5px solid var(--border); }
+  .ack-row:last-child { border-bottom: none; }
+  .ack-label { color: var(--text2); }
+  .ack-val { font-weight: 500; font-family: var(--mono); font-size: 12px; }
+  .timer-pill { display: inline-flex; align-items: center; gap: 8px; background: var(--info-bg); color: var(--info-text); border-radius: 99px; padding: 6px 18px; font-size: 13px; font-weight: 500; }
+
+  /* Divider */
+  .divider { height: 0.5px; background: var(--border); margin: 1.25rem 0; }
+  .text-muted { color: var(--text2); font-size: 12px; }
+
+  /* Spinner */
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin .6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .dot-pulse::after { content: ''; animation: dots 1.2s steps(4,end) infinite; }
+  @keyframes dots { 0%{content:''} 25%{content:'.'} 50%{content:'..'} 75%{content:'...'} }
+
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .summary-grid { grid-template-columns: 1fr 1fr; }
+    .stepper .step-label { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell" id="root"></div>
+
+<script>
+const MOCK_FILES = [
+  { name:"invoices_dec_2024.pdf", size:"2.3 MB" },
+  { name:"zenith_invoice.pdf",    size:"0.8 MB" },
+  { name:"pixelforge_bill.pdf",   size:"1.1 MB" },
+];
+
+const MOCK_INVOICES = [
+  { id:1, invoice_no:"INV-2024-0118", date:"2024-12-05", party:"Zenith Solutions Pvt Ltd",  gstin:"27AAPFZ1234A1Z5", taxable:85000, igst:0,    cgst:7650, sgst:7650, rate:18, type:"B2B", hsn:"998314", desc:"Web Development Services" },
+  { id:2, invoice_no:"INV-2024-0119", date:"2024-12-11", party:"Pixel Forge Studios",       gstin:"29AAHCP9876B1Z2", taxable:42000, igst:7560, cgst:0,    sgst:0,    rate:18, type:"B2B", hsn:"998315", desc:"UI/UX Consulting" },
+  { id:3, invoice_no:"INV-2024-0120", date:"2024-12-18", party:"DataNexus Analytics",       gstin:"06AAACF5678C1Z3", taxable:31500, igst:5670, cgst:0,    sgst:0,    rate:18, type:"B2B", hsn:"998313", desc:"Data Analysis & Reporting" },
+  { id:4, invoice_no:"INV-2024-0121", date:"2024-12-22", party:"Orbit Media House",         gstin:"27AABCO4321D1Z8", taxable:18000, igst:0,    cgst:900,  sgst:900,  rate:5,  type:"B2B", hsn:"998361", desc:"Content Writing Services" },
+  { id:5, invoice_no:"INV-2024-0122", date:"2024-12-28", party:"Retail Customer",           gstin:"",               taxable:5500,  igst:0,    cgst:990,  sgst:990,  rate:18, type:"B2C", hsn:"998599", desc:"Miscellaneous IT Support" },
+];
+
+const EXTRACT_LOGS = [
+  { t:"00:00", m:"Session started — GST Auto-Filer v2.1.4", c:"info" },
+  { t:"00:01", m:"Loading invoice batch: 3 files detected", c:"info" },
+  { t:"00:03", m:"OCR engine initialised (Tesseract + PaddleOCR)", c:"info" },
+  { t:"00:05", m:"Extracting: invoices_dec_2024.pdf — 3 invoices found", c:"success" },
+  { t:"00:07", m:"Extracting: zenith_invoice.pdf — 1 invoice found", c:"success" },
+  { t:"00:09", m:"Extracting: pixelforge_bill.pdf — 1 invoice found", c:"success" },
+  { t:"00:11", m:"GSTIN validation: 27AAPFZ1234A1Z5 → VALID (Zenith Solutions)", c:"success" },
+  { t:"00:12", m:"GSTIN validation: 29AAHCP9876B1Z2 → VALID (Pixel Forge Studios)", c:"success" },
+  { t:"00:13", m:"GSTIN validation: 06AAACF5678C1Z3 → VALID (DataNexus Analytics)", c:"success" },
+  { t:"00:14", m:"GSTIN validation: 27AABCO4321D1Z8 → VALID (Orbit Media House)", c:"success" },
+  { t:"00:15", m:"WARNING: INV-2024-0122 — No GSTIN detected (B2C flagged)", c:"warn" },
+  { t:"00:17", m:"Tax computation complete — HSN codes verified against GST schedule", c:"success" },
+  { t:"00:18", m:"GSTR-1 data ready. Awaiting user review.", c:"success" },
+];
+
+const SUBMIT_LOGS = [
+  { t:"00:00", m:"Initiating browser automation session (Playwright)...", c:"info" },
+  { t:"00:01", m:"Connecting to GST Portal: https://gst.gov.in", c:"info" },
+  { t:"00:02", m:"Logging in as GSTIN: 27AASCS1234Z1Z5", c:"info" },
+  { t:"00:03", m:"OTP sent to registered mobile ****7382", c:"warn" },
+  { t:"00:04", m:"Authentication successful ✓", c:"success" },
+  { t:"00:05", m:"Navigating: Returns → GSTR-1 → Oct–Dec 2024 (Q3)", c:"info" },
+  { t:"00:06", m:"Uploading B2B invoices — 4 records", c:"info" },
+  { t:"00:08", m:"B2B table upload complete ✓", c:"success" },
+  { t:"00:09", m:"Uploading B2C summary — 1 consolidated record", c:"info" },
+  { t:"00:10", m:"B2C table upload complete ✓", c:"success" },
+  { t:"00:11", m:"Running portal-side validation checks...", c:"info" },
+  { t:"00:13", m:"Validation passed — 0 errors, 0 warnings ✓", c:"success" },
+  { t:"00:14", m:"Submitting GSTR-1 filing...", c:"info" },
+  { t:"00:16", m:"Filing successful! ARN: AA270124000001234", c:"success" },
+  { t:"00:17", m:"Acknowledgement PDF downloaded and saved.", c:"success" },
+];
+
+let S = {
+  step: 0,
+  files: [],
+  invoices: MOCK_INVOICES.map(i=>({...i})),
+  uploadPct: 0,
+  uploadDone: false,
+  extractLogs: [],
+  extractDone: false,
+  extractIdx: 0,
+  submitLogs: [],
+  submitDone: false,
+  activeTab: 'b2b',
+  gstin: '27AASCS1234Z1Z5',
+  startTime: null,
+};
+
+const $ = id => document.getElementById(id);
+const fmt = n => '₹' + n.toLocaleString('en-IN');
+const fmtN = n => n.toLocaleString('en-IN');
+
+function totals() {
+  const inv = S.invoices;
+  const taxable   = inv.reduce((a,i)=>a+i.taxable,0);
+  const igst      = inv.reduce((a,i)=>a+i.igst,0);
+  const cgst      = inv.reduce((a,i)=>a+i.cgst,0);
+  const sgst      = inv.reduce((a,i)=>a+i.sgst,0);
+  const total_tax = igst+cgst+sgst;
+  return { taxable, igst, cgst, sgst, total_tax, total: taxable+total_tax };
+}
+
+/* =================== RENDER =================== */
+function render() {
+  $('root').innerHTML = buildHeader() + buildStepper() + buildStep() + buildActions();
+  wire();
+}
+
+function buildHeader() {
+  return `<div class="header">
+    <div class="logo"><i class="ti ti-file-invoice"></i></div>
+    <div class="header-text">
+      <h1>GST Auto-Filer</h1>
+      <p>OCR extraction + automated portal filing for Indian freelancers</p>
+    </div>
+    <div class="header-badges">
+      <span class="badge version">v2.1.4</span>
+      <span class="badge secure"><i class="ti ti-shield-check" style="font-size:11px;margin-right:3px;vertical-align:-1px"></i>Secure</span>
+    </div>
+  </div>`;
+}
+
+function buildStepper() {
+  const steps = ['Upload','Extract','Review','File Return','Done'];
+  let h = '<div class="stepper">';
+  steps.forEach((s,i) => {
+    const done   = i < S.step;
+    const active = i === S.step;
+    const cls    = done ? 'done' : active ? 'active' : 'pending';
+    h += `<div class="step">
+      <div class="step-dot ${cls}">${done ? '<i class="ti ti-check" style="font-size:13px"></i>' : i+1}</div>
+      <span class="step-label${active?' active':''}">${s}</span>
+    </div>`;
+    if (i < steps.length-1) h += `<div class="step-line${i < S.step ? ' done' : ''}"></div>`;
+  });
+  return h + '</div>';
+}
+
+function buildStep() {
+  if (S.step === 0) return step0();
+  if (S.step === 1) return step1();
+  if (S.step === 2) return step2();
+  if (S.step === 3) return step3();
+  if (S.step === 4) return step4();
+  return '';
+}
+
+/* ---- Step 0: Upload ---- */
+function step0() {
+  return `<div class="panel">
+    <div class="panel-title"><i class="ti ti-cloud-upload"></i>Upload invoice PDFs</div>
+    <div class="upload-zone" id="drop-zone">
+      <i class="ti ti-file-type-pdf big"></i>
+      <h3>Drop your invoice PDFs here</h3>
+      <p>Supports PDF invoices in any layout — Zoho, Tally, FreshBooks, custom formats.<br>Bulk upload supported. All processing happens locally.</p>
+      <label class="upload-btn-label" for="file-input"><i class="ti ti-plus" style="font-size:13px;margin-right:5px;vertical-align:-2px"></i>Choose files</label>
+      <input type="file" id="file-input" multiple accept=".pdf">
+    </div>
+    ${S.files.length ? fileList() : ''}
+  </div>`;
+}
+
+function fileList() {
+  return `<div class="file-list">
+    ${S.files.map((f,i) => `<div class="file-item">
+      <i class="ti ti-file-type-pdf pdf-icon"></i>
+      <span class="file-name">${f.name}</span>
+      <span class="file-size">${f.size}</span>
+      <span class="file-status ${S.uploadDone || i < S.files.length - 1 ? 'done' : 'processing'}">${S.uploadDone || i < S.files.length - 1 ? 'ready' : 'uploading<span class="dot-pulse"></span>'}</span>
+    </div>`).join('')}
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:${S.uploadPct}%"></div></div>
+      <span class="progress-label" id="prog-label">${S.uploadPct}% — ${S.uploadPct < 100 ? 'processing...' : '3 files ready to extract'}</span>
+    </div>
+  </div>`;
+}
+
+/* ---- Step 1: Extract ---- */
+function step1() {
+  return `<div class="panel">
+    <div class="panel-title"><i class="ti ti-cpu"></i>OCR extraction</div>
+    <div class="alert info">
+      <i class="ti ti-info-circle"></i>
+      <span>Reading invoice fields using OCR — extracting GSTIN, HSN codes, line items, and tax amounts. Click <strong>Run extraction</strong> to start.</span>
+    </div>
+    <div class="file-list" id="extract-file-list">
+      ${MOCK_FILES.map((f,i) => `<div class="file-item">
+        <i class="ti ti-file-type-pdf pdf-icon"></i>
+        <span class="file-name">${f.name}</span>
+        <span class="file-size">${f.size}</span>
+        <span class="file-status ${i < S.extractIdx ? 'done' : 'processing'}" id="fstat-${i}">${i < S.extractIdx ? 'extracted' : 'queued'}</span>
+      </div>`).join('')}
+    </div>
+    <div class="terminal" id="ext-log">
+      ${S.extractLogs.map(l => logLine(l)).join('')}
+      ${!S.extractDone ? '<div class="log-line"><span class="log-time"></span><span class="log-msg info"><span class="cursor"></span></span></div>' : ''}
+    </div>
+  </div>`;
+}
+
+/* ---- Step 2: Review ---- */
+function step2() {
+  const t = totals();
+  const b2b = S.invoices.filter(i => i.type === 'B2B');
+  const b2c = S.invoices.filter(i => i.type === 'B2C');
+  return `<div class="panel">
+    <div class="panel-title"><i class="ti ti-table"></i>Review extracted data</div>
+    <div class="alert success">
+      <i class="ti ti-check"></i>
+      <span>All ${S.invoices.length} invoices extracted. Click any taxable amount to edit — taxes recompute automatically.</span>
+    </div>
+    <div class="summary-grid">
+      <div class="summary-card"><div class="label">Taxable value</div><div class="value">${fmt(t.taxable)}</div><div class="sub">${S.invoices.length} invoices</div></div>
+      <div class="summary-card"><div class="label">IGST (inter-state)</div><div class="value">${fmt(t.igst)}</div><div class="sub">${S.invoices.filter(i=>i.igst>0).length} invoices</div></div>
+      <div class="summary-card"><div class="label">CGST + SGST</div><div class="value">${fmt(t.cgst+t.sgst)}</div><div class="sub">Intra-state tax</div></div>
+      <div class="summary-card"><div class="label">Total tax liability</div><div class="value">${fmt(t.total_tax)}</div><div class="sub">Q3 2024-25</div></div>
+    </div>
+    <div class="divider"></div>
+    <div class="tabs">
+      <div class="tab${S.activeTab==='b2b'?' active':''}" data-tab="b2b">B2B Supplies (${b2b.length})</div>
+      <div class="tab${S.activeTab==='b2c'?' active':''}" data-tab="b2c">B2C Supplies (${b2c.length})</div>
+    </div>
+    ${S.activeTab === 'b2b' ? b2bTable(b2b) : b2cTable(b2c)}
+  </div>`;
+}
+
+function b2bTable(inv) {
+  return `<div class="table-wrap"><table class="data-table">
+    <thead><tr>
+      <th>Invoice #</th><th>Date</th><th>Party name</th><th>GSTIN</th><th>HSN</th>
+      <th>Taxable (₹)</th><th>Rate</th><th>IGST (₹)</th><th>CGST (₹)</th><th>SGST (₹)</th>
+    </tr></thead>
+    <tbody>
+    ${inv.map(i => `<tr>
+      <td class="mono">${i.invoice_no}</td>
+      <td>${i.date}</td>
+      <td>${i.party}</td>
+      <td><span class="gstin-tag">${i.gstin}</span></td>
+      <td class="mono">${i.hsn}</td>
+      <td class="amount editable" data-id="${i.id}" data-field="taxable">${fmtN(i.taxable)}</td>
+      <td><span class="tax-badge r${i.rate}">${i.rate}%</span></td>
+      <td class="amount">${i.igst > 0 ? fmtN(i.igst) : '<span style="color:var(--text3)">—</span>'}</td>
+      <td class="amount">${i.cgst > 0 ? fmtN(i.cgst) : '<span style="color:var(--text3)">—</span>'}</td>
+      <td class="amount">${i.sgst > 0 ? fmtN(i.sgst) : '<span style="color:var(--text3)">—</span>'}</td>
+    </tr>`).join('')}
+    </tbody>
+  </table></div>`;
+}
+
+function b2cTable(inv) {
+  const tb  = inv.reduce((a,i)=>a+i.taxable,0);
+  const cg  = inv.reduce((a,i)=>a+i.cgst,0);
+  const sg  = inv.reduce((a,i)=>a+i.sgst,0);
+  return `<div class="table-wrap"><table class="data-table">
+    <thead><tr><th>Type</th><th>Rate</th><th>Taxable (₹)</th><th>IGST (₹)</th><th>CGST (₹)</th><th>SGST (₹)</th></tr></thead>
+    <tbody><tr>
+      <td>B2C (Others)</td>
+      <td><span class="tax-badge r18">18%</span></td>
+      <td class="amount">${fmtN(tb)}</td>
+      <td class="amount" style="color:var(--text3)">—</td>
+      <td class="amount">${fmtN(cg)}</td>
+      <td class="amount">${fmtN(sg)}</td>
+    </tr></tbody>
+  </table></div>
+  <div class="alert warn" style="margin-top:.75rem">
+    <i class="ti ti-alert-triangle"></i>
+    <span>1 B2C invoice detected. No GSTIN available — consolidated into GSTR-1 Table 7 as B2C (Others).</span>
+  </div>`;
+}
+
+/* ---- Step 3: File ---- */
+function step3() {
+  const t = totals();
+  return `<div class="panel">
+    <div class="panel-title"><i class="ti ti-building-bank"></i>File GST return</div>
+    <div class="form-grid">
+      <div class="form-field"><label>Your GSTIN</label><input id="f-gstin" value="${S.gstin}" placeholder="15-digit GSTIN"></div>
+      <div class="form-field"><label>Return type</label>
+        <select id="f-return"><option>GSTR-1</option><option>GSTR-3B</option></select>
+      </div>
+      <div class="form-field"><label>Filing period</label>
+        <select id="f-period">
+          <option>October–December 2024 (Q3)</option>
+          <option>July–September 2024 (Q2)</option>
+          <option>April–June 2024 (Q1)</option>
+        </select>
+      </div>
+      <div class="form-field"><label>Total tax liability</label>
+        <input value="${fmt(t.total_tax)}" readonly>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="alert info">
+      <i class="ti ti-robot"></i>
+      <span>Browser automation will open the GST portal, authenticate with OTP, fill all forms, and submit. You will receive a one-time OTP on your registered mobile number.</span>
+    </div>
+    ${S.submitLogs.length ? `<div class="terminal" id="sub-log">${S.submitLogs.map(l=>logLine(l)).join('')}${!S.submitDone?'<div class="log-line"><span class="log-time"></span><span class="log-msg info"><span class="cursor"></span></span></div>':''}</div>` : ''}
+  </div>`;
+}
+
+/* ---- Step 4: Done ---- */
+function step4() {
+  const t   = totals();
+  const sec = S.startTime ? Math.round((Date.now()-S.startTime)/1000) : 847;
+  const m   = Math.floor(sec/60), s = sec%60;
+  return `<div class="panel">
+    <div class="success-hero">
+      <div class="success-icon"><i class="ti ti-circle-check"></i></div>
+      <h2>GSTR-1 filed successfully!</h2>
+      <p>Your Q3 2024-25 return has been submitted and acknowledged by the GSTN portal.</p>
+      <div class="ack-box">
+        <div class="ack-row"><span class="ack-label">ARN</span><span class="ack-val">AA270124000001234</span></div>
+        <div class="ack-row"><span class="ack-label">Filed on</span><span class="ack-val">31 Dec 2024, 14:37 IST</span></div>
+        <div class="ack-row"><span class="ack-label">Period</span><span class="ack-val">Oct–Dec 2024 (Q3)</span></div>
+        <div class="ack-row"><span class="ack-label">Invoices processed</span><span class="ack-val">${S.invoices.length}</span></div>
+        <div class="ack-row"><span class="ack-label">Total tax filed</span><span class="ack-val">${fmt(t.total_tax)}</span></div>
+      </div>
+      <div class="timer-pill"><i class="ti ti-clock" style="font-size:17px"></i>Done in ${m}m ${s}s — saved ~3h 45m vs manual</div>
+    </div>
+  </div>`;
+}
+
+/* ---- Shared helpers ---- */
+function logLine(l) {
+  return `<div class="log-line"><span class="log-time">${l.t}</span><span class="log-msg ${l.c}">${l.m}</span></div>`;
+}
+
+/* =================== ACTIONS =================== */
+function buildActions() {
+  if (S.step === 0) return `<div class="action-bar">
+    <button class="btn primary" id="btn-next0" ${!S.uploadDone ? 'disabled' : ''}>
+      <i class="ti ti-cpu"></i>Extract data with OCR
+    </button>
+    <span class="action-hint">Demo auto-loads 3 sample invoices</span>
+  </div>`;
+
+  if (S.step === 1) return `<div class="action-bar">
+    <button class="btn" id="btn-run-extract"><i class="ti ti-player-play"></i>Run demo extraction</button>
+    ${S.extractDone ? '<button class="btn primary" id="btn-next1"><i class="ti ti-table"></i>Review extracted data</button>' : ''}
+  </div>`;
+
+  if (S.step === 2) return `<div class="action-bar">
+    <button class="btn" id="btn-export-json"><i class="ti ti-download"></i>Export JSON</button>
+    <button class="btn" id="btn-export-csv"><i class="ti ti-download"></i>Export CSV</button>
+    <button class="btn primary" id="btn-next2"><i class="ti ti-building-bank"></i>Proceed to file return</button>
+  </div>`;
+
+  if (S.step === 3) return `<div class="action-bar">
+    <button class="btn" id="btn-back3"><i class="ti ti-arrow-left"></i>Back</button>
+    <button class="btn primary" id="btn-submit" ${S.submitLogs.length && !S.submitDone ? 'disabled' : ''}>
+      ${S.submitLogs.length===0 ? '<i class="ti ti-send"></i>File GSTR-1 now' : S.submitDone ? '<i class="ti ti-check"></i>Filed!' : '<span class="spinner"></span>Filing...'}
+    </button>
+  </div>`;
+
+  if (S.step === 4) return `<div class="action-bar">
+    <button class="btn success-btn" id="btn-ack"><i class="ti ti-download"></i>Download acknowledgement</button>
+    <button class="btn" id="btn-new"><i class="ti ti-plus"></i>Start new filing</button>
+  </div>`;
+
+  return '';
+}
+
+/* =================== EVENT WIRING =================== */
+function wire() {
+  /* Step 0 */
+  const dz = $('drop-zone'), fi = $('file-input');
+  if (dz) {
+    dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('drag'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+    dz.addEventListener('drop',      e => { e.preventDefault(); dz.classList.remove('drag'); triggerUpload(); });
+  }
+  if (fi) fi.addEventListener('change', triggerUpload);
+  $('btn-next0')?.addEventListener('click', () => { S.step=1; render(); });
+
+  /* Step 1 */
+  $('btn-run-extract')?.addEventListener('click', runExtract);
+  $('btn-next1')?.addEventListener('click', () => { S.step=2; render(); });
+
+  /* Step 2 */
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => { S.activeTab=t.dataset.tab; render(); }));
+  document.querySelectorAll('.editable').forEach(cell => cell.addEventListener('click', editCell.bind(null, cell)));
+  $('btn-export-json')?.addEventListener('click', exportJSON);
+  $('btn-export-csv')?.addEventListener('click',  exportCSV);
+  $('btn-next2')?.addEventListener('click', () => { S.step=3; render(); });
+
+  /* Step 3 */
+  $('btn-back3')?.addEventListener('click', () => { S.step=2; render(); });
+  $('btn-submit')?.addEventListener('click', runSubmit);
+
+  /* Step 4 */
+  $('btn-ack')?.addEventListener('click', downloadAck);
+  $('btn-new')?.addEventListener('click', resetAll);
+
+  scrollLog('ext-log');
+  scrollLog('sub-log');
+}
+
+function scrollLog(id) { const el=$(id); if(el) el.scrollTop=el.scrollHeight; }
+
+/* Upload simulation */
+function triggerUpload() {
+  S.files   = MOCK_FILES;
+  S.uploadPct = 0;
+  S.uploadDone = false;
+  render();
+  let p = 0;
+  const iv = setInterval(() => {
+    p += 14;
+    S.uploadPct = Math.min(p, 100);
+    if (S.uploadPct >= 100) { S.uploadDone = true; clearInterval(iv); }
+    const fill  = $('prog-fill');
+    const label = $('prog-label');
+    if (fill)  fill.style.width = S.uploadPct + '%';
+    if (label) label.textContent = S.uploadPct + '% — ' + (S.uploadDone ? '3 files ready to extract' : 'processing...');
+    const nextBtn = $('btn-next0');
+    if (nextBtn && S.uploadDone) nextBtn.removeAttribute('disabled');
+  }, 130);
+}
+
+/* Extract simulation */
+function runExtract() {
+  S.extractLogs = []; S.extractDone = false; S.extractIdx = 0;
+  render();
+  let i = 0;
+  const iv = setInterval(() => {
+    if (i >= EXTRACT_LOGS.length) { clearInterval(iv); return; }
+    S.extractLogs.push(EXTRACT_LOGS[i]);
+    if (i === 3) S.extractIdx = 1;
+    if (i === 5) S.extractIdx = 2;
+    if (i === 7) S.extractIdx = 3;
+    if (i === EXTRACT_LOGS.length - 1) {
+      S.extractDone = true;
+      clearInterval(iv);
+      // Reveal review button
+      const ab = document.querySelector('.action-bar');
+      if (ab) ab.innerHTML = `<button class="btn" id="btn-run-extract2"><i class="ti ti-player-play"></i>Run again</button>
+        <button class="btn primary" id="btn-next1b"><i class="ti ti-table"></i>Review extracted data</button>`;
+      $('btn-next1b')?.addEventListener('click', () => { S.step=2; render(); });
+      $('btn-run-extract2')?.addEventListener('click', runExtract);
+    }
+    i++;
+    // Update log terminal in place
+    const log = $('ext-log');
+    if (log) {
+      log.innerHTML = S.extractLogs.map(l=>logLine(l)).join('') +
+        (!S.extractDone ? '<div class="log-line"><span class="log-time"></span><span class="log-msg info"><span class="cursor"></span></span></div>' : '');
+      log.scrollTop = log.scrollHeight;
+    }
+    // Update file statuses
+    [0,1,2].forEach(idx => {
+      const el = $(`fstat-${idx}`);
+      if (!el) return;
+      if (idx < S.extractIdx) { el.className='file-status done'; el.textContent='extracted'; }
+      else if (idx === S.extractIdx && !S.extractDone) { el.className='file-status processing'; el.innerHTML='reading<span class="dot-pulse"></span>'; }
+    });
+  }, 260);
+}
+
+/* Submit simulation */
+function runSubmit() {
+  S.startTime = Date.now();
+  S.submitLogs = []; S.submitDone = false;
+  render();
+  let i = 0;
+  const iv = setInterval(() => {
+    if (i >= SUBMIT_LOGS.length) { clearInterval(iv); return; }
+    S.submitLogs.push(SUBMIT_LOGS[i]);
+    if (i === SUBMIT_LOGS.length - 1) { S.submitDone = true; clearInterval(iv); setTimeout(() => { S.step=4; render(); }, 900); }
+    i++;
+    const log = $('sub-log');
+    if (log) {
+      log.innerHTML = S.submitLogs.map(l=>logLine(l)).join('') +
+        (!S.submitDone ? '<div class="log-line"><span class="log-time"></span><span class="log-msg info"><span class="cursor"></span></span></div>' : '');
+      log.scrollTop = log.scrollHeight;
+    }
+  }, 290);
+}
+
+/* Edit cell */
+function editCell(cell) {
+  const id    = parseInt(cell.dataset.id);
+  const field = cell.dataset.field;
+  const inv   = S.invoices.find(i=>i.id===id);
+  if (!inv) return;
+  const inp = document.createElement('input');
+  inp.type = 'number'; inp.className = 'cell-edit'; inp.value = inv[field];
+  cell.innerHTML = ''; cell.appendChild(inp); inp.focus();
+  const commit = () => {
+    const v = parseInt(inp.value) || inv.taxable;
+    inv.taxable = v;
+    if (inv.igst > 0) inv.igst = Math.round(v * inv.rate / 100);
+    if (inv.cgst > 0) inv.cgst = Math.round(v * inv.rate / 200);
+    if (inv.sgst > 0) inv.sgst = Math.round(v * inv.rate / 200);
+    render();
+  };
+  inp.addEventListener('blur', commit);
+  inp.addEventListener('keydown', e => { if (e.key==='Enter') inp.blur(); if (e.key==='Escape') render(); });
+}
+
+/* Export helpers */
+function exportJSON() {
+  const data = JSON.stringify({ period:"Oct-Dec 2024", invoices: S.invoices, totals: totals() }, null, 2);
+  download('gstr1_oct_dec_2024.json', data, 'application/json');
+}
+function exportCSV() {
+  const hdr = 'Invoice No,Date,Party,GSTIN,HSN,Taxable,Rate,IGST,CGST,SGST,Type\n';
+  const rows = S.invoices.map(i => `${i.invoice_no},${i.date},"${i.party}",${i.gstin},${i.hsn},${i.taxable},${i.rate}%,${i.igst},${i.cgst},${i.sgst},${i.type}`).join('\n');
+  download('gstr1_oct_dec_2024.csv', hdr+rows, 'text/csv');
+}
+function downloadAck() {
+  const content = `GST RETURN ACKNOWLEDGEMENT\n\nARN: AA270124000001234\nGSTIN: 27AASCS1234Z1Z5\nPeriod: Oct-Dec 2024 (Q3)\nFiled: 31-Dec-2024 14:37 IST\nTotal Tax: ${fmt(totals().total_tax)}\nStatus: FILED`;
+  download('GST_ACK_AA270124000001234.txt', content, 'text/plain');
+}
+function download(filename, content, mime) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], {type: mime}));
+  a.download = filename; a.click();
+}
+
+function resetAll() {
+  S = { step:0, files:[], invoices:MOCK_INVOICES.map(i=>({...i})), uploadPct:0, uploadDone:false,
+    extractLogs:[], extractDone:false, extractIdx:0, submitLogs:[], submitDone:false,
+    activeTab:'b2b', gstin:'27AASCS1234Z1Z5', startTime:null };
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
